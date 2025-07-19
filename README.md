@@ -1,59 +1,47 @@
 # NgSimpleExample
 
+This is a simple Angular application designed to demonstrate basic Angular features and best practices. It serves as a starting point for developers looking to build Angular applications.
 This project was generated using [Angular CLI](https://github.com/angular/angular-cli) version 19.2.9.
 
-## Development server
+## What we want to create
+We want to create an application that queries Wikipedia for articles whose titles contain a given search term and show them in al list of "cards".\
+When the user clicks on a card, the app should navigate to a detail page showing the article's content.\
 
-To start a local development server, run:
+## The architectural principles we want to follow
+We want to use "Angular Material" as an example of a UI component library.\
+We implement a strict separation in layers:
+- **Presentation Layer**: This layer is responsible for displaying the data to the user. It includes components, templates, and styles. It also responsible for handling user interactions and events and triggers actions in the application accordingly.\
+Updates to the views should happen reactively, which means that the views have to subscribe to the Observables exposed by the state and service layer.\
+- **Model Layer**: This layer contains the definition of the business entities and data structures used in the application. It includes interfaces, classes, and types that represent the data being manipulated.\
+For instance, if there is specific business logic to be implemented, which doed not depend on service invocations, but only on the data itself, it should be implemented in this layer (example: any validation logic that has to be performed on the client based on the data that the client holds).\
+Any logic in this layer should be pure and not depend on any external services or APIs and should be testable in isolation.
+- **State and Service Layer**: This layer is responsible for managing the application's state and any service invocation logic. It will include Angular service classes.\ 
+It will implement a reactive model using RxJs to handle asynchronous operations and state management. This means that any change in state should be exposed as an Observable stream, i.e. a public property of an Angular service whose type is rxjs.Observable\
 
+## How we want to develop it
+We want to develop the app using a "chat driven approach" using GitHub Copilot "Agent" function and "Claude Sonnet 4" as LLM.\
+We define "generation instructions" in the `.github/instructions` folder, which will be used by GitHub Copilot to generate code according to our specifications.
+
+# Steps
+## Create the project
+To create the project we have used the following command:
 ```bash
-ng serve
+npx ng new ng-simple-example --routing --standalone
 ```
+The `--standalone` flag allows us to create standalone components, which is a feature introduced in Angular v14 and is recommended for new projects. Standalone components can be used without the need for NgModules, making them more flexible and easier to manage.
 
-Once the server is running, open your browser and navigate to `http://localhost:4200/`. The application will automatically reload whenever you modify any of the source files.
+## Add the generation instructions
+Add the generation instructions in the `.github/instructions` folder. These instructions will guide GitHub Copilot to generate code according to our specifications. The instructions are written in Markdown format and follow a specific structure to ensure clarity and consistency. \
+See GitHub Copilot documentation for more information on how to write generation instructions: [GitHub Copilot Customization](https://code.visualstudio.com/docs/copilot/copilot-customization).
 
-## Code scaffolding
-
-Angular CLI includes powerful code scaffolding tools. To generate a new component, run:
-
-```bash
-ng generate component component-name
+## Create a test page 
+Create a test page to verify that the generation instructions are working correctly.\
+Use the following prompt to generate the test page:
 ```
-
-For a complete list of available schematics (such as `components`, `directives`, or `pipes`), run:
-
-```bash
-ng generate --help
+Generate a test page that must be loaded at the start of the app. The test page must have only a text element that says "I am a test page".
 ```
+To check that the generation instructions are used, see if the AI signature is added at the end of the generated code.
 
-## Building
+## Commit the relevant files
+Once you have checked that the geneeration instructions are used, commit the code generation instructions files, the README.md file and discard the rest.
 
-To build the project run:
-
-```bash
-ng build
-```
-
-This will compile your project and store the build artifacts in the `dist/` directory. By default, the production build optimizes your application for performance and speed.
-
-## Running unit tests
-
-To execute unit tests with the [Karma](https://karma-runner.github.io) test runner, use the following command:
-
-```bash
-ng test
-```
-
-## Running end-to-end tests
-
-For end-to-end (e2e) testing, run:
-
-```bash
-ng e2e
-```
-
-Angular CLI does not come with an end-to-end testing framework by default. You can choose one that suits your needs.
-
-## Additional Resources
-
-For more information on using the Angular CLI, including detailed command references, visit the [Angular CLI Overview and Command Reference](https://angular.dev/tools/cli) page.
