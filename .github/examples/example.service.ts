@@ -1,5 +1,5 @@
 import { Injectable } from '@angular/core';
-import { BehaviorSubject, ReplaySubject, Observable, of, delay } from 'rxjs';
+import { BehaviorSubject, ReplaySubject, Observable, of, delay, map } from 'rxjs';
 
 /**
  * ExampleService demonstrates state management using RxJS subjects.
@@ -31,6 +31,14 @@ export class ExampleService {
    * This will replay the last emitted value to new subscribers.
    */
   public readonly stateValueFromAsyncRemoteCall$: Observable<string> = this._stateValueFromAsyncRemoteCall.asObservable();
+
+  /**
+   * Observable stream derived from stateValueFromAsyncRemoteCall that emits the length of the string notified
+   * by the source observable.
+   */
+  public readonly stateValueFromAsyncRemoteCallLength$: Observable<number> = this.stateValueFromAsyncRemoteCall$.pipe(
+    map(value => value.length)
+  );
 
   constructor() {}
 

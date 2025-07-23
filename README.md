@@ -61,3 +61,17 @@ If the generated code does not follow the instructions (which was the case in th
 adjust the test to follow the instructions. use the real APIs and not mocks. do not use deprecated modules. use functional providers for services like HttpService
 ```
 
+## Commit the relevant files
+Once you have checked that the geneeration instructions are used, commit the code generation instructions files, the README.md file and discard the rest.
+
+## Add the API to the Wikipedia service to fetch the detail of an article
+Add the API to the Wikipedia service to fetch the detail of an article.\
+Use the following prompt to generate the API:
+```
+Generate an API in the Wikipedia service that retrieves the detail of an article. The API should take the article id as input and return the article content. The API should use the HttpClient to make the API request and should handle any errors that may occur during the request.
+Use the most recent version of the Wikipedia public API that retrieves article details using the article title.
+See the other APIs in the Wikipedia service for reference.
+See the other tests in the Wikipedia service spec for reference.
+Use the instructions in the .github/instructions/code-generation.ng-19.instructions.md file to generate the code.
+```
+

@@ -168,6 +168,63 @@ describe('ExampleService', () => {
     });
   });
 
+  describe('stateValueFromAsyncRemoteCallLength$', () => {
+    it('should emit the length of the string when fetchAndSetStateValueFromAsyncRemoteCall is called', (done) => {
+      const expectedLength = 'Fetched value from remote call'.length;
+
+      service.stateValueFromAsyncRemoteCallLength$.subscribe({
+        next: (length) => {
+          expect(length).toBe(expectedLength);
+          done();
+        },
+        error: (error) => done.fail('Should not error: ' + error)
+      });
+
+      service.fetchAndSetStateValueFromAsyncRemoteCall();
+    });
+
+    it('should replay last length value to new subscribers after async call completes', (done) => {
+      const expectedLength = 'Fetched value from remote call'.length;
+      
+      // First, trigger the async call
+      service.fetchAndSetStateValueFromAsyncRemoteCall();
+      
+      // Wait a bit for the async call to complete, then create a new subscription
+      setTimeout(() => {
+        service.stateValueFromAsyncRemoteCallLength$.subscribe({
+          next: (length) => {
+            expect(length).toBe(expectedLength);
+            done();
+          },
+          error: (error) => done.fail('Should not error: ' + error)
+        });
+      }, 50);
+    });
+
+    it('should emit length updates when fetchAndSetStateValueFromAsyncRemoteCall is called multiple times', (done) => {
+      const expectedLength = 'Fetched value from remote call'.length;
+      let callCount = 0;
+
+      service.stateValueFromAsyncRemoteCallLength$.subscribe({
+        next: (length) => {
+          callCount++;
+          expect(length).toBe(expectedLength);
+          
+          if (callCount === 2) {
+            done();
+          }
+        },
+        error: (error) => done.fail('Should not error: ' + error)
+      });
+
+      // Call the method twice
+      service.fetchAndSetStateValueFromAsyncRemoteCall();
+      setTimeout(() => {
+        service.fetchAndSetStateValueFromAsyncRemoteCall();
+      }, 20);
+    });
+  });
+
   describe('destroy', () => {
     it('should complete all subjects when destroy is called', () => {
       let stateNoDefaultCompleted = false;

@@ -1,7 +1,14 @@
 import { Injectable, inject } from '@angular/core';
 import { HttpClient, HttpParams, HttpErrorResponse } from '@angular/common/http';
 import { BehaviorSubject, ReplaySubject, Observable, catchError, retry, delay, of } from 'rxjs';
-import { WikipediaSearchResponse, WikipediaSearchState, WikipediaArticle } from '../model/wikipedia-article.interface';
+import { 
+  WikipediaSearchResponse, 
+  WikipediaSearchState, 
+  WikipediaArticle,
+  WikipediaArticleDetailResponse,
+  WikipediaArticleDetailState,
+  WikipediaArticleDetail
+} from '../model/wikipedia-article.interface';
 
 /**
  * WikipediaService manages Wikipedia article search functionality.
@@ -27,6 +34,15 @@ export class WikipediaService {
 
   private readonly _searchResults = new ReplaySubject<WikipediaArticle[]>(1);
 
+  private readonly _articleDetailState = new BehaviorSubject<WikipediaArticleDetailState>({
+    articleDetail: null,
+    loading: false,
+    error: null,
+    lastRequestedTitle: null
+  });
+
+  private readonly _articleDetail = new ReplaySubject<WikipediaArticleDetail>(1);
+
   /**
    * Observable stream for the complete search state.
    * This includes articles, loading status, error state, and metadata.
@@ -38,6 +54,18 @@ export class WikipediaService {
    * This will replay the last emitted articles to new subscribers.
    */
   public readonly searchResults$: Observable<WikipediaArticle[]> = this._searchResults.asObservable();
+
+  /**
+   * Observable stream for the complete article detail state.
+   * This includes article detail, loading status, error state, and metadata.
+   */
+  public readonly articleDetailState$: Observable<WikipediaArticleDetailState> = this._articleDetailState.asObservable();
+
+  /**
+   * Observable stream for article detail only.
+   * This will replay the last emitted article detail to new subscribers.
+   */
+  public readonly articleDetail$: Observable<WikipediaArticleDetail> = this._articleDetail.asObservable();
 
   constructor() {}
 
@@ -102,6 +130,64 @@ export class WikipediaService {
   }
 
   /**
+   * Retrieves the detailed content of a Wikipedia article by its title.
+   * Updates the service state with loading, article detail, or error information.
+   * 
+   * @param articleTitle The title of the Wikipedia article to retrieve
+   */
+  public getArticleDetail(articleTitle: string): void {
+    if (!articleTitle || articleTitle.trim().length === 0) {
+      this.setArticleDetailError('Article title cannot be empty');
+      return;
+    }
+
+    // Set loading state
+    this.setArticleDetailLoadingState(true, articleTitle);
+
+    // Prepare API parameters for article detail retrieval
+    const params = new HttpParams({
+      fromObject: {
+        action: 'query',
+        format: 'json',
+        origin: '*', // Enable CORS
+        prop: 'extracts|pageimages|info',
+        titles: articleTitle.trim(),
+        exintro: 'false', // Get full extract, not just intro
+        explaintext: 'false', // Get HTML format
+        exsectionformat: 'wiki',
+        piprop: 'thumbnail',
+        pithumbsize: '300',
+        inprop: 'url'
+      }
+    });
+
+    // Make API request with error handling and retry logic
+    this.httpClient.get<WikipediaArticleDetailResponse>(this.WIKIPEDIA_API_URL, { params })
+      .pipe(
+        retry(2), // Retry failed requests up to 2 times
+        catchError((error: HttpErrorResponse) => this.handleArticleDetailError(error))
+      )
+      .subscribe({
+        next: (response) => this.handleArticleDetailSuccess(response, articleTitle),
+        error: (error) => this.handleArticleDetailError(error)
+      });
+  }
+
+  /**
+   * Clears the current article detail and resets the article detail state.
+   */
+  public clearArticleDetail(): void {
+    const clearedState: WikipediaArticleDetailState = {
+      articleDetail: null,
+      loading: false,
+      error: null,
+      lastRequestedTitle: null
+    };
+
+    this._articleDetailState.next(clearedState);
+  }
+
+  /**
    * Gets the current search state synchronously.
    * 
    * @returns The current WikipediaSearchState
@@ -126,6 +212,42 @@ export class WikipediaService {
    */
   public getLastSearchTerm(): string | null {
     return this._searchState.value.lastSearchTerm;
+  }
+
+  /**
+   * Gets the current article detail state synchronously.
+   * 
+   * @returns The current WikipediaArticleDetailState
+   */
+  public getCurrentArticleDetailState(): WikipediaArticleDetailState {
+    return this._articleDetailState.value;
+  }
+
+  /**
+   * Checks if an article detail operation is currently in progress.
+   * 
+   * @returns True if loading, false otherwise
+   */
+  public isArticleDetailLoading(): boolean {
+    return this._articleDetailState.value.loading;
+  }
+
+  /**
+   * Gets the last article title that was requested.
+   * 
+   * @returns The last requested article title or null if no request has been made
+   */
+  public getLastRequestedTitle(): string | null {
+    return this._articleDetailState.value.lastRequestedTitle;
+  }
+
+  /**
+   * Gets the current article detail if available.
+   * 
+   * @returns The current article detail or null if none is available
+   */
+  public getCurrentArticleDetail(): WikipediaArticleDetail | null {
+    return this._articleDetailState.value.articleDetail;
   }
 
   /**
@@ -231,12 +353,129 @@ export class WikipediaService {
   }
 
   /**
+   * Handles successful article detail response from Wikipedia API.
+   * 
+   * @param response The Wikipedia API response
+   * @param articleTitle The article title that was requested
+   */
+  private handleArticleDetailSuccess(response: WikipediaArticleDetailResponse, articleTitle: string): void {
+    try {
+      const pages = response.query?.pages || {};
+      const pageIds = Object.keys(pages);
+      
+      if (pageIds.length === 0 || pageIds[0] === '-1') {
+        this.setArticleDetailError('Article not found');
+        return;
+      }
+
+      const articleDetail = pages[pageIds[0]];
+      
+      if (!articleDetail) {
+        this.setArticleDetailError('Article content not available');
+        return;
+      }
+
+      const newState: WikipediaArticleDetailState = {
+        articleDetail,
+        loading: false,
+        error: null,
+        lastRequestedTitle: articleTitle
+      };
+
+      this._articleDetailState.next(newState);
+      this._articleDetail.next(articleDetail);
+    } catch (error) {
+      this.setArticleDetailError('Failed to process article detail');
+    }
+  }
+
+  /**
+   * Handles errors that occur during the article detail operation.
+   * 
+   * @param error The error that occurred
+   * @returns Observable that emits an empty response
+   */
+  private handleArticleDetailError(error: any): Observable<WikipediaArticleDetailResponse> {
+    let errorMessage = 'An error occurred while retrieving article details';
+
+    if (error instanceof HttpErrorResponse) {
+      switch (error.status) {
+        case 0:
+          errorMessage = 'Network error - please check your internet connection';
+          break;
+        case 404:
+          errorMessage = 'Article not found';
+          break;
+        case 429:
+          errorMessage = 'Too many requests - please wait a moment before trying again';
+          break;
+        case 500:
+        case 502:
+        case 503:
+        case 504:
+          errorMessage = 'Wikipedia service is temporarily unavailable';
+          break;
+        default:
+          errorMessage = `Wikipedia API error (${error.status}): ${error.message}`;
+      }
+    } else if (error?.message) {
+      errorMessage = error.message;
+    }
+
+    this.setArticleDetailError(errorMessage);
+    
+    // Return empty response to complete the observable stream
+    return of({
+      batchcomplete: '',
+      query: {
+        pages: {}
+      }
+    } as WikipediaArticleDetailResponse);
+  }
+
+  /**
+   * Sets the loading state for article detail and optionally updates the requested title.
+   * 
+   * @param loading Whether the article detail is loading
+   * @param articleTitle Optional article title to update
+   */
+  private setArticleDetailLoadingState(loading: boolean, articleTitle?: string): void {
+    const currentState = this._articleDetailState.value;
+    const newState: WikipediaArticleDetailState = {
+      ...currentState,
+      loading,
+      error: null, // Clear any previous error when starting a new request
+      lastRequestedTitle: articleTitle || currentState.lastRequestedTitle
+    };
+
+    this._articleDetailState.next(newState);
+  }
+
+  /**
+   * Sets an error state for article detail with the provided error message.
+   * 
+   * @param errorMessage The error message to set
+   */
+  private setArticleDetailError(errorMessage: string): void {
+    const currentState = this._articleDetailState.value;
+    const newState: WikipediaArticleDetailState = {
+      ...currentState,
+      loading: false,
+      error: errorMessage
+    };
+
+    this._articleDetailState.next(newState);
+  }
+
+  /**
    * Cleanup method to complete all subjects when the service is destroyed.
    * This should be called when the service is no longer needed to prevent memory leaks.
    */
   public destroy(): void {
     this._searchState.complete();
     this._searchResults.complete();
+    this._articleDetailState.complete();
+    this._articleDetail.complete();
   }
 }
 

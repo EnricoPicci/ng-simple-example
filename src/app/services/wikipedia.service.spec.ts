@@ -3,7 +3,7 @@ import { provideHttpClient } from '@angular/common/http';
 import { skip, take, tap, timeout } from 'rxjs/operators';
 
 import { WikipediaService } from './wikipedia.service';
-import { WikipediaSearchState } from '../model/wikipedia-article.interface';
+import { WikipediaSearchState, WikipediaArticleDetailState } from '../model/wikipedia-article.interface';
 
 describe('WikipediaService', () => {
   let service: WikipediaService;
@@ -316,6 +316,8 @@ describe('WikipediaService', () => {
     it('should complete all subjects when destroy is called', () => {
       let searchStateCompleted = false;
       let searchResultsCompleted = false;
+      let articleDetailStateCompleted = false;
+      let articleDetailCompleted = false;
 
       service.searchState$.subscribe({
         complete: () => searchStateCompleted = true
@@ -325,10 +327,324 @@ describe('WikipediaService', () => {
         complete: () => searchResultsCompleted = true
       });
 
+      service.articleDetailState$.subscribe({
+        complete: () => articleDetailStateCompleted = true
+      });
+
+      service.articleDetail$.subscribe({
+        complete: () => articleDetailCompleted = true
+      });
+
       service.destroy();
 
       expect(searchStateCompleted).toBeTrue();
       expect(searchResultsCompleted).toBeTrue();
+      expect(articleDetailStateCompleted).toBeTrue();
+      expect(articleDetailCompleted).toBeTrue();
+    });
+  });
+
+  describe('article detail functionality', () => {
+    describe('initial article detail state', () => {
+      it('should have correct initial article detail state', (done) => {
+        service.articleDetailState$.pipe(take(1)).subscribe({
+          next: (state: WikipediaArticleDetailState) => {
+            expect(state.articleDetail).toBeNull();
+            expect(state.loading).toBeFalse();
+            expect(state.error).toBeNull();
+            expect(state.lastRequestedTitle).toBeNull();
+            done();
+          },
+          error: (error) => done.fail(`Test failed with error: ${error}`)
+        });
+      });
+    });
+
+    describe('getArticleDetail', () => {
+      it('should retrieve article detail and return content', (done) => {
+        service.articleDetailState$.pipe(
+          skip(2), // Skip initial and loading states
+          take(1),
+          timeout(15000)
+        ).subscribe({
+          next: (state) => {
+            expect(state.loading).toBeFalse();
+            expect(state.articleDetail).not.toBeNull();
+            expect(state.error).toBeNull();
+            expect(state.lastRequestedTitle).toBe('Angular (web framework)');
+            
+            // Verify article detail structure
+            const articleDetail = state.articleDetail!;
+            expect(articleDetail.title).toBeDefined();
+            expect(articleDetail.extract).toBeDefined();
+            expect(articleDetail.pageid).toBeDefined();
+            expect(articleDetail.ns).toBeDefined();
+            expect(articleDetail.length).toBeDefined();
+            
+            done();
+          },
+          error: (error) => done.fail(`Test failed with error: ${error}`)
+        });
+
+        service.getArticleDetail('Angular (web framework)');
+      });
+
+      it('should set loading state during article detail retrieval', (done) => {
+        let loadingStateObserved = false;
+        
+        service.articleDetailState$.pipe(
+          timeout(15000)
+        ).subscribe({
+          next: (state) => {
+            if (state.loading && !loadingStateObserved) {
+              loadingStateObserved = true;
+              expect(state.loading).toBeTrue();
+              expect(state.lastRequestedTitle).toBe('React');
+              done();
+            }
+          },
+          error: (error) => done.fail(`Test failed with error: ${error}`)
+        });
+        
+        service.getArticleDetail('React');
+      });
+
+      it('should emit article detail through articleDetail$ observable', (done) => {
+        service.articleDetail$.pipe(
+          take(1),
+          timeout(15000)
+        ).subscribe({
+          next: (articleDetail) => {
+            expect(articleDetail.title).toBeDefined();
+            expect(articleDetail.extract).toBeDefined();
+            expect(articleDetail.pageid).toBeDefined();
+            done();
+          },
+          error: (error) => done.fail(`Test failed with error: ${error}`)
+        });
+        
+        service.getArticleDetail('Vue.js');
+      });
+
+      it('should handle article not found', (done) => {
+        service.articleDetailState$.pipe(
+          skip(2), // Skip initial and loading states
+          take(1),
+          timeout(10000)
+        ).subscribe({
+          next: (state) => {
+            expect(state.loading).toBeFalse();
+            expect(state.articleDetail).toBeNull();
+            expect(state.error).toBe('Article not found');
+            expect(state.lastRequestedTitle).toBe('ThisArticleDoesNotExist12345');
+            done();
+          },
+          error: (error) => done.fail(`Test failed with error: ${error}`)
+        });
+        
+        service.getArticleDetail('ThisArticleDoesNotExist12345');
+      });
+
+      it('should handle article title with special characters', (done) => {
+        service.articleDetailState$.pipe(
+          skip(2), // Skip initial and loading states
+          take(1),
+          timeout(10000)
+        ).subscribe({
+          next: (state) => {
+            expect(state.loading).toBeFalse();
+            expect(state.lastRequestedTitle).toBe('C# (programming language)');
+            // Should handle URL encoding properly
+            expect(state.error).toBeNull();
+            done();
+          },
+          error: (error) => done.fail(`Test failed with error: ${error}`)
+        });
+        
+        service.getArticleDetail('C# (programming language)');
+      });
+
+      it('should handle empty article title', (done) => {
+        service.articleDetailState$.pipe(skip(1)).subscribe({
+          next: (state) => {
+            expect(state.error).toBe('Article title cannot be empty');
+            expect(state.loading).toBeFalse();
+            done();
+          },
+          error: (error) => done.fail(`Test failed with error: ${error}`)
+        });
+
+        service.getArticleDetail('');
+      });
+
+      it('should handle whitespace-only article title', (done) => {
+        service.articleDetailState$.pipe(skip(1)).subscribe({
+          next: (state) => {
+            expect(state.error).toBe('Article title cannot be empty');
+            expect(state.loading).toBeFalse();
+            done();
+          },
+          error: (error) => done.fail(`Test failed with error: ${error}`)
+        });
+
+        service.getArticleDetail('   ');
+      });
+    });
+
+    describe('clearArticleDetail', () => {
+      it('should clear article detail and reset state', (done) => {
+        // First retrieve an article detail
+        service.getArticleDetail('React');
+        
+        // Wait for article detail to load, then clear
+        service.articleDetailState$.pipe(
+          skip(1), // Skip loading state
+          take(1),
+          timeout(10000)
+        ).subscribe({
+          next: (state) => {
+            // Verify article detail loaded
+            expect(state.articleDetail).not.toBeNull();
+            
+            // Now clear and verify
+            service.clearArticleDetail();
+            
+            const clearedState = service.getCurrentArticleDetailState();
+            expect(clearedState.articleDetail).toBeNull();
+            expect(clearedState.loading).toBeFalse();
+            expect(clearedState.error).toBeNull();
+            expect(clearedState.lastRequestedTitle).toBeNull();
+            done();
+          },
+          error: (error) => done.fail(`Test failed with error: ${error}`)
+        });
+      });
+    });
+
+    describe('getCurrentArticleDetailState', () => {
+      it('should return initial article detail state', () => {
+        const state = service.getCurrentArticleDetailState();
+        
+        expect(state.articleDetail).toBeNull();
+        expect(state.loading).toBeFalse();
+        expect(state.error).toBeNull();
+        expect(state.lastRequestedTitle).toBeNull();
+      });
+
+      it('should return current state after article detail request', (done) => {
+        service.articleDetailState$.pipe(
+          skip(1), // Skip loading state
+          take(1),
+          timeout(10000)
+        ).subscribe({
+          next: (state) => {
+            const currentState = service.getCurrentArticleDetailState();
+            expect(currentState.articleDetail).toEqual(state.articleDetail);
+            expect(currentState.lastRequestedTitle).toBe('Vue.js');
+            done();
+          },
+          error: (error) => done.fail(`Test failed with error: ${error}`)
+        });
+
+        service.getArticleDetail('Vue.js');
+      });
+    });
+
+    describe('isArticleDetailLoading', () => {
+      it('should return false initially', () => {
+        expect(service.isArticleDetailLoading()).toBeFalse();
+      });
+
+      it('should return true during article detail retrieval', () => {
+        service.getArticleDetail('Angular');
+        expect(service.isArticleDetailLoading()).toBeTrue();
+      });
+
+      it('should return false after article detail retrieval completes', (done) => {
+        service.articleDetailState$.pipe(
+          skip(2), // Skip initial and loading states
+          take(1),
+          timeout(10000)
+        ).subscribe({
+          next: () => {
+            expect(service.isArticleDetailLoading()).toBeFalse();
+            done();
+          },
+          error: (error) => done.fail(`Test failed with error: ${error}`)
+        });
+        
+        service.getArticleDetail('Angular');
+      });
+    });
+
+    describe('getLastRequestedTitle', () => {
+      it('should return null initially', () => {
+        expect(service.getLastRequestedTitle()).toBeNull();
+      });
+
+      it('should return the last requested title after article detail request', () => {
+        const articleTitle = 'Vue.js';
+        service.getArticleDetail(articleTitle);
+        expect(service.getLastRequestedTitle()).toBe(articleTitle);
+      });
+
+      it('should return null after clearing article detail', (done) => {
+        service.articleDetailState$.pipe(
+          skip(2), // Skip initial and loading states
+          take(1),
+          timeout(10000)
+        ).subscribe({
+          next: () => {
+            service.clearArticleDetail();
+            expect(service.getLastRequestedTitle()).toBeNull();
+            done();
+          },
+          error: (error) => done.fail(`Test failed with error: ${error}`)
+        });
+
+        service.getArticleDetail('Angular');
+      });
+    });
+
+    describe('getCurrentArticleDetail', () => {
+      it('should return null initially', () => {
+        expect(service.getCurrentArticleDetail()).toBeNull();
+      });
+
+      it('should return the current article detail after successful request', (done) => {
+        service.articleDetailState$.pipe(
+          skip(2), // Skip initial and loading states
+          take(1),
+          timeout(10000)
+        ).subscribe({
+          next: () => {
+            const articleDetail = service.getCurrentArticleDetail();
+            expect(articleDetail).not.toBeNull();
+            expect(articleDetail!.title).toBeDefined();
+            done();
+          },
+          error: (error) => done.fail(`Test failed with error: ${error}`)
+        });
+
+        service.getArticleDetail('React');
+      });
+
+      it('should return null after clearing article detail', (done) => {
+        service.articleDetailState$.pipe(
+          skip(2), // Skip initial and loading states
+          take(1),
+          timeout(10000)
+        ).subscribe({
+          next: () => {
+            service.clearArticleDetail();
+            expect(service.getCurrentArticleDetail()).toBeNull();
+            done();
+          },
+          error: (error) => done.fail(`Test failed with error: ${error}`)
+        });
+
+        service.getArticleDetail('Vue.js');
+      });
     });
   });
 });
