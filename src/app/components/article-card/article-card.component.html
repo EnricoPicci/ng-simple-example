@@ -1,0 +1,22 @@
+<mat-card class="article-card" (click)="onCardClick()" role="button" tabindex="0">
+  <mat-card-header>
+    <mat-card-title class="article-title">{{ article.title }}</mat-card-title>
+    <mat-card-subtitle class="article-meta">
+      <span class="word-count">{{ getFormattedWordCount() }}</span>
+      <span class="separator">•</span>
+      <span class="last-edited">{{ getFormattedDate() }}</span>
+    </mat-card-subtitle>
+  </mat-card-header>
+
+  <mat-card-content>
+    <p class="article-snippet" [innerHTML]="getFormattedSnippet()"></p>
+  </mat-card-content>
+
+  <mat-card-actions align="end">
+    <button mat-icon-button 
+            aria-label="Open article in Wikipedia"
+            title="Open in Wikipedia">
+      <mat-icon>open_in_new</mat-icon>
+    </button>
+  </mat-card-actions>
+</mat-card>

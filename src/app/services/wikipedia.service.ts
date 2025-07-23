@@ -7,7 +7,9 @@ import {
   WikipediaArticle,
   WikipediaArticleDetailResponse,
   WikipediaArticleDetailState,
-  WikipediaArticleDetail
+  WikipediaArticleDetail,
+  Message,
+  MessageType
 } from '../model/wikipedia-article.interface';
 
 /**
@@ -43,6 +45,9 @@ export class WikipediaService {
 
   private readonly _articleDetail = new ReplaySubject<WikipediaArticleDetail>(1);
 
+  // Message system for success and error notifications
+  private readonly _messages = new BehaviorSubject<Message[]>([]);
+
   /**
    * Observable stream for the complete search state.
    * This includes articles, loading status, error state, and metadata.
@@ -66,6 +71,12 @@ export class WikipediaService {
    * This will replay the last emitted article detail to new subscribers.
    */
   public readonly articleDetail$: Observable<WikipediaArticleDetail> = this._articleDetail.asObservable();
+
+  /**
+   * Observable stream for application messages (success, error, info, warning).
+   * Components can subscribe to this to display notifications to the user.
+   */
+  public readonly messages$: Observable<Message[]> = this._messages.asObservable();
 
   constructor() {}
 
@@ -271,6 +282,23 @@ export class WikipediaService {
 
       this._searchState.next(newState);
       this._searchResults.next(articles);
+
+      // Add success message
+      if (articles.length > 0) {
+        this.addMessage(
+          'success',
+          `Found ${articles.length} result${articles.length === 1 ? '' : 's'} for "${searchTerm}"`,
+          true,
+          4000
+        );
+      } else {
+        this.addMessage(
+          'info',
+          `No results found for "${searchTerm}". Try different search terms.`,
+          true,
+          5000
+        );
+      }
     } catch (error) {
       this.setError('Failed to process search results');
     }
@@ -350,6 +378,9 @@ export class WikipediaService {
     };
 
     this._searchState.next(newState);
+    
+    // Add error message to the message system
+    this.addMessage('error', errorMessage, false);
   }
 
   /**
@@ -384,6 +415,14 @@ export class WikipediaService {
 
       this._articleDetailState.next(newState);
       this._articleDetail.next(articleDetail);
+
+      // Add success message
+      this.addMessage(
+        'success',
+        `Successfully loaded article: "${articleDetail.title}"`,
+        true,
+        4000
+      );
     } catch (error) {
       this.setArticleDetailError('Failed to process article detail');
     }
@@ -465,6 +504,74 @@ export class WikipediaService {
     };
 
     this._articleDetailState.next(newState);
+    
+    // Add error message to the message system
+    this.addMessage('error', errorMessage, false);
+  }
+
+  /**
+   * Adds a message to the message queue.
+   * 
+   * @param type The type of message (success, error, info, warning)
+   * @param text The message text
+   * @param autoDismiss Whether the message should auto-dismiss (default: true for success/info, false for error/warning)
+   * @param duration Duration in milliseconds before auto-dismiss (default: 5000ms)
+   */
+  public addMessage(type: MessageType, text: string, autoDismiss?: boolean, duration?: number): void {
+    const message: Message = {
+      id: this.generateMessageId(),
+      type,
+      text,
+      timestamp: new Date(),
+      autoDismiss: autoDismiss ?? (type === 'success' || type === 'info'),
+      duration: duration ?? 5000
+    };
+
+    const currentMessages = this._messages.value;
+    this._messages.next([...currentMessages, message]);
+
+    // Auto-dismiss if configured
+    if (message.autoDismiss) {
+      setTimeout(() => {
+        this.removeMessage(message.id);
+      }, message.duration);
+    }
+  }
+
+  /**
+   * Removes a message from the message queue.
+   * 
+   * @param messageId The ID of the message to remove
+   */
+  public removeMessage(messageId: string): void {
+    const currentMessages = this._messages.value;
+    const filteredMessages = currentMessages.filter(msg => msg.id !== messageId);
+    this._messages.next(filteredMessages);
+  }
+
+  /**
+   * Clears all messages from the queue.
+   */
+  public clearAllMessages(): void {
+    this._messages.next([]);
+  }
+
+  /**
+   * Gets the current messages synchronously.
+   * 
+   * @returns The current array of messages
+   */
+  public getCurrentMessages(): Message[] {
+    return this._messages.value;
+  }
+
+  /**
+   * Generates a unique ID for a message.
+   * 
+   * @returns A unique message ID
+   */
+  private generateMessageId(): string {
+    return `msg_${Date.now()}_${Math.random().toString(36).substr(2, 9)}`;
   }
 
   /**
@@ -476,6 +583,7 @@ export class WikipediaService {
     this._searchResults.complete();
     this._articleDetailState.complete();
     this._articleDetail.complete();
+    this._messages.complete();
   }
 }
 

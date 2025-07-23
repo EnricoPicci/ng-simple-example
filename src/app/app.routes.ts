@@ -1,7 +1,7 @@
 import { Routes } from '@angular/router';
-import { WikipediaSearchComponent } from './components/wikipedia-search/wikipedia-search.component';
+import { SearchListArticlesComponent } from './components/search-list-articles/search-list-articles.component';
 
 export const routes: Routes = [
-  { path: '', component: WikipediaSearchComponent },
+  { path: '', component: SearchListArticlesComponent },
   { path: '**', redirectTo: '' }
 ];

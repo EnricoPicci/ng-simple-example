@@ -1,0 +1,24 @@
+<div class="search-list-container">
+  <!-- Application Header -->
+  <mat-toolbar color="primary" class="app-toolbar">
+    <span class="toolbar-title">{{ appTitle }}</span>
+    <span class="toolbar-subtitle">{{ appSubtitle }}</span>
+  </mat-toolbar>
+
+  <!-- Main Content Area -->
+  <div class="main-content">
+    <!-- Search Section -->
+    <mat-card class="search-card" appearance="outlined">
+      <mat-card-content>
+        <app-search></app-search>
+      </mat-card-content>
+    </mat-card>
+
+    <mat-divider class="section-divider"></mat-divider>
+
+    <!-- Articles List Section -->
+    <div class="articles-section">
+      <app-list-articles></app-list-articles>
+    </div>
+  </div>
+</div>

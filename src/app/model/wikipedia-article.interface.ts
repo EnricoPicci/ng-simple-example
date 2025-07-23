@@ -1,4 +1,44 @@
 /**
+ * Message types for the application notification system
+ */
+export type MessageType = 'success' | 'error' | 'info' | 'warning';
+
+/**
+ * Represents a message to be displayed to the user
+ */
+export interface Message {
+  /**
+   * Unique identifier for the message
+   */
+  id: string;
+
+  /**
+   * The type of message (success, error, info, warning)
+   */
+  type: MessageType;
+
+  /**
+   * The message text to display
+   */
+  text: string;
+
+  /**
+   * The timestamp when the message was created
+   */
+  timestamp: Date;
+
+  /**
+   * Whether the message should auto-dismiss after a certain time
+   */
+  autoDismiss?: boolean;
+
+  /**
+   * The duration in milliseconds after which the message should auto-dismiss
+   */
+  duration?: number;
+}
+
+/**
  * Represents a Wikipedia article from the search API response
  */
 export interface WikipediaArticle {

@@ -1,0 +1,54 @@
+<div class="search-container">
+  <form [formGroup]="searchForm" (ngSubmit)="onSearch()" class="search-form">
+    <div class="search-input-group">
+      <div class="input-wrapper">
+        <input
+          type="text"
+          id="searchTerm"
+          formControlName="searchTerm"
+          placeholder="Search Wikipedia articles..."
+          class="search-input"
+          (keydown)="onEnterKeyPress($event)"
+          [class.error]="hasSearchTermError('required') || hasSearchTermError('minlength') || hasSearchTermError('maxlength')"
+        />
+        <button
+          type="button"
+          class="clear-button"
+          (click)="onClearSearch()"
+          [disabled]="!searchTermControl?.value"
+          aria-label="Clear search"
+        >
+          ×
+        </button>
+      </div>
+      
+      <button
+        type="submit"
+        class="search-button"
+        [disabled]="searchForm.invalid || (isLoading$ | async)?.loading"
+        aria-label="Search Wikipedia"
+      >
+        @if ((isLoading$ | async)?.loading) {
+          <span class="loading-spinner"></span>
+          Searching...
+        } @else {
+          🔍 Search
+        }
+      </button>
+    </div>
+
+    <!-- Error message -->
+    @if (getSearchTermErrorMessage()) {
+      <div class="error-message" role="alert">
+        {{ getSearchTermErrorMessage() }}
+      </div>
+    }
+
+    <!-- Service error message -->
+    @if ((isLoading$ | async)?.error) {
+      <div class="service-error-message" role="alert">
+        {{ (isLoading$ | async)?.error }}
+      </div>
+    }
+  </form>
+</div>

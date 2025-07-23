@@ -1,0 +1,107 @@
+<div class="list-articles-container">
+  <!-- Content shown when searchState$ emits -->
+  @if (searchState$ | async; as searchState) {
+    
+    <!-- Loading state -->
+    @if (searchState.loading) {
+      <div class="loading-container" role="status" aria-label="Loading search results">
+        <mat-spinner diameter="50"></mat-spinner>
+        <p class="loading-text">Searching Wikipedia articles...</p>
+      </div>
+    } @else {
+      
+      <!-- Results found -->
+      @if (searchState.articles.length > 0) {
+        <div class="results-header">
+          <h2 class="results-title">
+            Search Results
+            <span class="results-count">({{ searchState.articles.length }} of {{ searchState.totalHits }})</span>
+          </h2>
+          
+          <div class="results-actions">
+            <button mat-icon-button 
+                    (click)="onRefreshSearch()"
+                    title="Refresh search"
+                    aria-label="Refresh search results">
+              <mat-icon>refresh</mat-icon>
+            </button>
+            
+            <button mat-icon-button 
+                    (click)="onClearResults()"
+                    title="Clear results"
+                    aria-label="Clear search results">
+              <mat-icon>clear</mat-icon>
+            </button>
+          </div>
+        </div>
+
+        <!-- Articles grid -->
+        <mat-grid-list [cols]="gridCols" 
+                       [rowHeight]="rowHeight" 
+                       [gutterSize]="gutterSize"
+                       class="articles-grid"
+                       role="grid"
+                       aria-label="Wikipedia articles grid">
+          @for (article of searchState.articles; track trackByArticleId($index, article)) {
+            <mat-grid-tile role="gridcell">
+              <app-article-card [article]="article"
+                                class="article-card-wrapper"
+                                role="article"
+                                [attr.aria-label]="'Article: ' + article.title">
+              </app-article-card>
+            </mat-grid-tile>
+          }
+        </mat-grid-list>
+
+        <!-- Pagination info -->
+        @if (searchState.totalHits > searchState.articles.length) {
+          <div class="pagination-info">
+            <mat-icon>info</mat-icon>
+            <span>
+              Showing {{ searchState.articles.length }} of {{ searchState.totalHits }} results.
+              Use more specific search terms to narrow down results.
+            </span>
+          </div>
+        }
+      } @else {
+        
+        <!-- Empty state -->
+        <div class="empty-state" role="status">
+          <mat-icon class="empty-state-icon">{{ getEmptyStateIcon(searchState) }}</mat-icon>
+          <h3 class="empty-state-title">{{ getEmptyStateMessage(searchState) }}</h3>
+          
+          @if (shouldShowEmptyStateActions(searchState)) {
+            <div class="empty-state-actions">
+              @if (searchState.lastSearchTerm && !searchState.error) {
+                <button mat-raised-button 
+                        color="primary"
+                        (click)="onRefreshSearch()"
+                        aria-label="Try search again">
+                  <mat-icon>refresh</mat-icon>
+                  Try Again
+                </button>
+              }
+              
+              @if (searchState.error) {
+                <button mat-raised-button 
+                        color="primary"
+                        (click)="onRefreshSearch()"
+                        [disabled]="!searchState.lastSearchTerm"
+                        aria-label="Retry search">
+                  <mat-icon>refresh</mat-icon>
+                  Retry
+                </button>
+              }
+              
+              <button mat-button 
+                      (click)="onClearResults()"
+                      aria-label="Clear search and start over">
+                Clear
+              </button>
+            </div>
+          }
+        </div>
+      }
+    }
+  }
+</div>

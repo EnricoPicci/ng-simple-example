@@ -43,7 +43,7 @@ Generate a test page that must be loaded at the start of the app. The test page 
 To check that the generation instructions are used, see if the AI signature is added at the end of the generated code.
 
 ## Commit the relevant files
-Once you have checked that the geneeration instructions are used, commit the code generation instructions files, the README.md file and discard the rest.
+Once you have checked that the generation instructions are used, commit the code generation instructions files, the README.md file and discard the rest.
 
 ## Create the first service and the relative model objects
 Create the first service that will be used to retrieve articles from the Wikipedia API.\
@@ -62,7 +62,7 @@ adjust the test to follow the instructions. use the real APIs and not mocks. do 
 ```
 
 ## Commit the relevant files
-Once you have checked that the geneeration instructions are used, commit the code generation instructions files, the README.md file and discard the rest.
+Check the generated files, discard all files which the agent may have written which are not relevant and then commit.
 
 ## Add the API to the Wikipedia service to fetch the detail of an article
 Add the API to the Wikipedia service to fetch the detail of an article.\
@@ -75,3 +75,57 @@ See the other tests in the Wikipedia service spec for reference.
 Use the instructions in the .github/instructions/code-generation.ng-19.instructions.md file to generate the code.
 ```
 
+## Commit the relevant files
+Check the generated files, discard all files which the agent may have written which are not relevant and then commit.
+
+## Create the SearchComponent
+Create the SearchComponent that will be used to search for articles.\
+The search component contains the search input and a button to trigger the search.\
+The search component does not show any results, it only triggers the search in the Wikipedia service.\
+Use the following prompt to generate the SearchComponent:
+```
+Generate a SearchComponent that contains a search input and a button to trigger the search. The component should use the Wikipedia service to search for articles. The component should not show any results, it should only trigger the search in the Wikipedia service.
+Use the instructions in the .github/instructions/code-generation.ng-19.instructions.md file to generate the code.
+```
+
+## Create the MessagesComponent
+Create the MessagesComponent that will be used to display the messages in the application.\
+The messages component will be used to display any messages that the application needs to show to the user, such as error messages or success messages.\
+Use the following prompt to generate the MessagesComponent:
+```
+Generate a MessagesComponent that will be used to display the messages in the application. The component should be able to display error messages and success messages. 
+Error messages and Success messages are notified by the public Observable strams published by the Wikipedia service. The component should subscribe to these streams and display the messages accordingly.
+The component should use the Angular Material library to display the messages.
+Use the instructions in the .github/instructions/code-generation.ng-19.instructions.md file to generate the code.
+```
+
+## Create the ListArticlesComponent
+Create the ListArticlesComponent that will be used to display the list of articles.\
+Use the following prompt to generate the ListArticlesComponent:
+```
+Generate a ListArticlesComponent that will be used to display the list of articles. The component should use the Wikipedia service to retrieve the articles that match the search term. The component should display the articles notified by the WikepediaService once a search is performed with success. The component must display the list in the form of a grid of "cards" using the Angular Material library. Each card should display the article title and a short description. A card must be implementes as a standalone component, which will be used to display each article in the list.
+The component should also handle the case when no articles are found and display a message to the user.
+Use the instructions in the .github/instructions/code-generation.ng-19.instructions.md file to generate the code.
+```
+
+## Create a SearchListArticlesComponent
+Create a SearchListArticlesComponent that will be used to display the search input and the list of articles.\
+Use the following prompt to generate the SearchListArticlesComponent:
+```
+Generate a SearchListArticlesComponent that will be used to display the search input and the list of articles. The component contains the SearchComponent and the ListArticlesComponent. The component use the Angular Material library to display the components. The component is the one loaded when the application starts.
+Use the instructions in the .github/instructions/code-generation.ng-19.instructions.md file to generate the code.
+```
+
+Fix potential issues in the generated code. In this run, the SearchComponent had a look not perfect, with the input field overlapping the button.\
+I took a screenshot of the issue and asked the agent to fix it whith the following prompt:
+```
+In this SearchComponent the search field ovelaps on the button as you can see in the image in the context. Fix it to make it the look and feel better.
+```
+
+## Test and commit the code
+Now the app can be tested in the browser, launching the app with the command:
+```bash
+ng serve
+```
+and then navigating to `http://localhost:4200/`.\
+Check that all works and then commit the code.
