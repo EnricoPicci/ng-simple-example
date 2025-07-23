@@ -45,3 +45,19 @@ To check that the generation instructions are used, see if the AI signature is a
 ## Commit the relevant files
 Once you have checked that the geneeration instructions are used, commit the code generation instructions files, the README.md file and discard the rest.
 
+## Create the first service and the relative model objects
+Create the first service that will be used to retrieve articles from the Wikipedia API.\
+Use the following prompt to generate the service:
+```
+Generate a service that retrieves articles from the Wikipedia API. The service should have a method that takes a search term as input and fetches the articles that match the search term. The service should use the HttpClient to make the API request and should handle any errors that may occur during the request.
+Use the most recent version of the Wikipedia public API that retrieves articles using search terms.
+See the example service in the .github/examples/example.service.ts for reference.
+See the example test in the .github/examples/example.service.spec.ts for reference.
+```
+
+Review the generated code and make sure that it follows the generation instructions.\
+If the generated code does not follow the instructions (which was the case in this example), you can ask Claude Sonnet 4 to modify the code using a prompt like:
+```
+adjust the test to follow the instructions. use the real APIs and not mocks. do not use deprecated modules. use functional providers for services like HttpService
+```
+
