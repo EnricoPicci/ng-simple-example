@@ -52,7 +52,7 @@ export class ListArticlesComponent implements OnInit, OnDestroy {
   /**
    * Row height for the grid tiles
    */
-  public readonly rowHeight = '400px';
+  public readonly rowHeight = '320px';
 
   /**
    * Gutter size between grid tiles

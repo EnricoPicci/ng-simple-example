@@ -1,5 +1,6 @@
-import { Component, Input, ChangeDetectionStrategy } from '@angular/core';
+import { Component, Input, ChangeDetectionStrategy, inject } from '@angular/core';
 import { CommonModule } from '@angular/common';
+import { Router } from '@angular/router';
 import { MatCardModule } from '@angular/material/card';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
@@ -23,6 +24,8 @@ import { WikipediaArticle } from '../../model/wikipedia-article.interface';
   changeDetection: ChangeDetectionStrategy.OnPush
 })
 export class ArticleCardComponent {
+  private readonly router = inject(Router);
+
   /**
    * The Wikipedia article to display in the card
    */
@@ -88,9 +91,20 @@ export class ArticleCardComponent {
 
   /**
    * Handles the click event on the article card.
-   * Currently opens the Wikipedia article in a new tab.
+   * Navigates to the article detail page with the article title as state.
    */
   onCardClick(): void {
+    this.router.navigate(['/article'], {
+      state: { articleTitle: this.article.title }
+    });
+  }
+
+  /**
+   * Opens the original Wikipedia article in a new tab.
+   * This is triggered by the action button, not the card click.
+   */
+  openWikipediaArticle(event: Event): void {
+    event.stopPropagation(); // Prevent card click navigation
     window.open(this.getWikipediaUrl(), '_blank');
   }
 

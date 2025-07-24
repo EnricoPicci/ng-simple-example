@@ -1,0 +1,158 @@
+<div class="article-detail-container">
+  <!-- Toolbar with navigation -->
+  <mat-toolbar class="article-toolbar">
+    <button mat-icon-button 
+            (click)="goBack()" 
+            aria-label="Go back"
+            title="Go back">
+      <mat-icon>arrow_back</mat-icon>
+    </button>
+    <span class="toolbar-spacer"></span>
+    <button mat-icon-button 
+            (click)="goHome()" 
+            aria-label="Go to home"
+            title="Go to home">
+      <mat-icon>home</mat-icon>
+    </button>
+  </mat-toolbar>
+
+  <!-- Article content -->
+  <div class="article-content">
+    @if (articleDetailState$ | async; as state) {
+      <!-- Loading state -->
+      @if (state.loading) {
+        <div class="loading-container">
+          <mat-progress-spinner 
+            mode="indeterminate" 
+            diameter="60"
+            aria-label="Loading article">
+          </mat-progress-spinner>
+          <p class="loading-text">Loading article details...</p>
+        </div>
+      }
+
+      <!-- Error state -->
+      @else if (state.error) {
+        <mat-card class="error-card">
+          <mat-card-header>
+            <mat-card-title class="error-title">
+              <mat-icon class="error-icon">error</mat-icon>
+              Article Not Found
+            </mat-card-title>
+          </mat-card-header>
+          <mat-card-content>
+            <p class="error-message">{{ state.error }}</p>
+            @if (state.lastRequestedTitle) {
+              <p class="error-details">
+                We couldn't find the article "{{ state.lastRequestedTitle }}". 
+                This might be because the article doesn't exist or there was a connection issue.
+              </p>
+            }
+          </mat-card-content>
+          <mat-card-actions>
+            <button mat-raised-button 
+                    color="primary" 
+                    (click)="retryLoad()"
+                    aria-label="Retry loading article">
+              <mat-icon>refresh</mat-icon>
+              Try Again
+            </button>
+            <button mat-button 
+                    (click)="goHome()"
+                    aria-label="Go back to search">
+              <mat-icon>search</mat-icon>
+              Back to Search
+            </button>
+          </mat-card-actions>
+        </mat-card>
+      }
+
+      <!-- Article content -->
+      @else if (state.articleDetail) {
+        <article class="article-detail">
+          <!-- Article header -->
+          <header class="article-header">
+            <h1 class="article-title">{{ state.articleDetail.title }}</h1>
+            
+            <!-- Article metadata -->
+            <div class="article-meta">
+              <div class="meta-item">
+                <mat-icon class="meta-icon">schedule</mat-icon>
+                <span>Last updated: {{ getFormattedDate(state.articleDetail.touched) }}</span>
+              </div>
+              <div class="meta-item">
+                <mat-icon class="meta-icon">text_fields</mat-icon>
+                <span>{{ getFormattedLength(state.articleDetail.length) }}</span>
+              </div>
+              <div class="meta-item">
+                <mat-icon class="meta-icon">tag</mat-icon>
+                <span>Page ID: {{ state.articleDetail.pageid }}</span>
+              </div>
+            </div>
+
+            <!-- Article thumbnail -->
+            @if (state.articleDetail.thumbnail) {
+              <div class="article-thumbnail">
+                <img [src]="state.articleDetail.thumbnail.source"
+                     [alt]="state.articleDetail.title + ' thumbnail'"
+                     [width]="state.articleDetail.thumbnail.width"
+                     [height]="state.articleDetail.thumbnail.height"
+                     loading="lazy">
+              </div>
+            }
+          </header>
+
+          <!-- Article body -->
+          <main class="article-body">
+            <div class="article-content-text" 
+                 [innerHTML]="getFormattedContent(state.articleDetail.extract)">
+            </div>
+          </main>
+
+          <!-- Article actions -->
+          <footer class="article-actions">
+            <button mat-raised-button 
+                    color="primary"
+                    (click)="openOriginalArticle(state.articleDetail)"
+                    aria-label="Open original Wikipedia article">
+              <mat-icon>open_in_new</mat-icon>
+              View on Wikipedia
+            </button>
+            <button mat-button 
+                    (click)="goBack()"
+                    aria-label="Go back">
+              <mat-icon>arrow_back</mat-icon>
+              Go Back
+            </button>
+          </footer>
+        </article>
+      }
+
+      <!-- No content state -->
+      @else {
+        <mat-card class="no-content-card">
+          <mat-card-header>
+            <mat-card-title class="no-content-title">
+              <mat-icon class="no-content-icon">article</mat-icon>
+              No Article Selected
+            </mat-card-title>
+          </mat-card-header>
+          <mat-card-content>
+            <p class="no-content-message">
+              Please select an article from the search results to view its details.
+            </p>
+          </mat-card-content>
+          <mat-card-actions>
+            <button mat-raised-button 
+                    color="primary"
+                    (click)="goHome()"
+                    aria-label="Go to search">
+              <mat-icon>search</mat-icon>
+              Go to Search
+            </button>
+          </mat-card-actions>
+        </mat-card>
+      }
+    }
+  </div>
+</div>

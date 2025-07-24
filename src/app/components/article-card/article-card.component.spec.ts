@@ -1,4 +1,5 @@
 import { ComponentFixture, TestBed } from '@angular/core/testing';
+import { Router } from '@angular/router';
 import { MatCardModule } from '@angular/material/card';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
@@ -10,6 +11,7 @@ import { WikipediaArticle } from '../../model/wikipedia-article.interface';
 describe('ArticleCardComponent', () => {
   let component: ArticleCardComponent;
   let fixture: ComponentFixture<ArticleCardComponent>;
+  let mockRouter: jasmine.SpyObj<Router>;
 
   const mockArticle: WikipediaArticle = {
     ns: 0,
@@ -22,6 +24,8 @@ describe('ArticleCardComponent', () => {
   };
 
   beforeEach(async () => {
+    const routerSpy = jasmine.createSpyObj('Router', ['navigate']);
+
     await TestBed.configureTestingModule({
       imports: [
         ArticleCardComponent,
@@ -29,9 +33,13 @@ describe('ArticleCardComponent', () => {
         MatButtonModule,
         MatIconModule,
         NoopAnimationsModule
+      ],
+      providers: [
+        { provide: Router, useValue: routerSpy }
       ]
     }).compileComponents();
 
+    mockRouter = TestBed.inject(Router) as jasmine.SpyObj<Router>;
     fixture = TestBed.createComponent(ArticleCardComponent);
     component = fixture.componentInstance;
     component.article = mockArticle;
@@ -106,9 +114,21 @@ describe('ArticleCardComponent', () => {
     expect(url).toBe('https://en.wikipedia.org/wiki/Test%20%26%20Special%20Characters!');
   });
 
-  it('should open Wikipedia URL when card is clicked', () => {
-    const windowSpy = spyOn(window, 'open');
+  it('should navigate to article detail when card is clicked', () => {
     component.onCardClick();
+    expect(mockRouter.navigate).toHaveBeenCalledWith(['/article'], {
+      state: { articleTitle: 'Test Article' }
+    });
+  });
+
+  it('should open Wikipedia URL when action button is clicked', () => {
+    const windowSpy = spyOn(window, 'open');
+    const mockEvent = new Event('click');
+    spyOn(mockEvent, 'stopPropagation');
+    
+    component.openWikipediaArticle(mockEvent);
+    
+    expect(mockEvent.stopPropagation).toHaveBeenCalled();
     expect(windowSpy).toHaveBeenCalledWith('https://en.wikipedia.org/wiki/Test%20Article', '_blank');
   });
 

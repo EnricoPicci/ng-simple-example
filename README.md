@@ -129,3 +129,23 @@ ng serve
 ```
 and then navigating to `http://localhost:4200/`.\
 Check that all works and then commit the code.
+
+
+## Create the ArticleDetailComponent and navigate to it when clicking on an article card
+Create the ArticleDetailComponent that will be used to display the article detail.\
+Use the following prompt to generate the ArticleDetailComponent:
+```
+Generate an ArticleDetailComponent that will be used to display the article detail. The component uses the Wikipedia service to retrieve the article detail based on the article id. The component displays the article title, content, and any other relevant information. The component also handles the case when the article is not found and display a message to the user.
+The component is loaded when the user clicks on an article card in the ListArticlesComponent.
+Do not pass the article id as a route parameter, but use the Angular Router to navigate to the component and pass the article id as a state parameter.
+It must be possible to navigate back to the ListArticlesComponent using the browser back button and also a button in the ArticleDetailComponent.
+Use the instructions in the .github/instructions/code-generation.ng-19.instructions.md file to generate the code.
+```
+
+## Adjust the heigth of the Cards because they are too high
+Adjust the height of the article cards in the ListArticlesComponent because they are too high.\
+Use the following prompt to adjust the height:
+```
+Adjust the height of the article cards in the ListArticlesComponent because they are too high. The cards should have a fixed height and the content should be scrollable if it exceeds the height.
+```
+
